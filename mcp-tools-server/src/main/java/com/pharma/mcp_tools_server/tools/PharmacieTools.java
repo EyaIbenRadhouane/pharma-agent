@@ -3,6 +3,7 @@ package com.pharma.mcp_tools_server.tools;
 import com.pharma.mcp_tools_server.entities.Medicament;
 import com.pharma.mcp_tools_server.service.IServiceMedicament;
 import com.pharma.mcp_tools_server.service.IServicePosologie;
+import com.pharma.mcp_tools_server.service.IServicePrescription;
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.ai.mcp.annotation.McpToolParam;
 import org.springframework.stereotype.Component;
@@ -16,12 +17,14 @@ public class PharmacieTools {
 
     private final IServiceMedicament serviceMedicament;
     private final IServicePosologie servicePosologie;
+    private final IServicePrescription servicePrescription;
 
     // Injection directe des services
     public PharmacieTools(IServiceMedicament serviceMedicament,
-                          IServicePosologie servicePosologie) {
+                          IServicePosologie servicePosologie, IServicePrescription servicePrescription) {
         this.serviceMedicament = serviceMedicament;
         this.servicePosologie = servicePosologie;
+        this.servicePrescription = servicePrescription;
     }
 
     @McpTool(name = "rechercherMedicament",
@@ -63,5 +66,15 @@ public class PharmacieTools {
             @McpToolParam(description = "Age du patient en annees", required = true) int age,
             @McpToolParam(description = "Poids du patient en kilogrammes", required = true) double poids) {
         return servicePosologie.calculer(dci, age, poids);
+    }
+
+    @McpTool(name = "enregistrerPrescription",
+            description = "Enregistre une prescription en base de donnees pour un patient identifie par son e-mail. Refuse si le patient est inconnu, allergique a la substance (dci), ou si le stock est epuise. A appeler UNIQUEMENT apres confirmation explicite de l'utilisateur. Retourne succes true ou false avec un message.")
+    public Map<String, Object> enregistrerPrescription(
+            @McpToolParam(description = "Adresse e-mail du patient, ex: sami.parent@example.com", required = true) String emailPatient,
+            @McpToolParam(description = "Nom commercial exact du medicament, ex: Doliprane 500", required = true) String medicament,
+            @McpToolParam(description = "Posologie en texte, ex: 250 mg toutes les 6 heures", required = true) String posologie,
+            @McpToolParam(description = "Duree du traitement en jours (superieure a 0)", required = true) int dureeJours) {
+        return servicePrescription.enregistrer(emailPatient, medicament, posologie, dureeJours);
     }
 }
